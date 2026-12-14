@@ -50,3 +50,4 @@
 * Added Node.js 24 and 26 support
 * Fixed the "incorrect plugin identifier" warning
 * Updated Homebridge and TypeScript development dependencies
+* Added the optional `verifyCertificate` setting to verify the controller against Niko's CA

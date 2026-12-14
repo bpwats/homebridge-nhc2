@@ -18,6 +18,7 @@ import type {
 } from "homebridge";
 
 import { NHC2Logger } from "./nhc2-logger";
+import { NIKO_CA } from "./niko-ca";
 
 const PLUGIN_NAME = "@openhomekit/homebridge-nhc2";
 const PLATFORM_NAME = "NHC2";
@@ -61,8 +62,12 @@ class NHC2Platform implements DynamicPlatformPlugin {
       clientId: this.config.clientId || "NHC2-homebridge",
       username: this.config.username || "hobby",
       password: this.config.password,
-      rejectUnauthorized: false,
+      ...this.tlsOptions(),
     });
+
+    if (this.config.verifyCertificate) {
+      this.logCertificateErrors();
+    }
 
     this.log.info("NHC2Platform finished initializing!");
 
@@ -416,6 +421,32 @@ class NHC2Platform implements DynamicPlatformPlugin {
         },
       );
   };
+
+  private tlsOptions() {
+    if (!this.config.verifyCertificate) {
+      return { rejectUnauthorized: false };
+    }
+    return {
+      rejectUnauthorized: true,
+      ca: NIKO_CA,
+      // The certificate is not issued for the IP address users configure,
+      // so only the chain is verified.
+      checkServerIdentity: () => undefined,
+    };
+  }
+
+  // The MQTT client silently retries when verification fails, so report why.
+  private logCertificateErrors() {
+    const client = (this.nhc2 as any).client;
+    let reported = false;
+    client.on("close", () => {
+      const error = client.stream && client.stream.authorizationError;
+      if (error && !reported) {
+        reported = true;
+        this.log.error("Controller certificate verification failed: " + error);
+      }
+    });
+  }
 
   private processDeviceProperties(device: Device, service: Service) {
     // Super hacky, but for some reason every device has two services, one we added and another "AccessoryInformation".

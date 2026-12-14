@@ -28,6 +28,12 @@
 		"title": "password",
 		"type": "string",
 		"required": true
+	  },
+	  "verifyCertificate": {
+		"title": "Verify the controller certificate against Niko's CA",
+		"type": "boolean",
+		"default": false,
+		"required": false
 	  }
 	}
   }
